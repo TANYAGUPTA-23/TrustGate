@@ -62,7 +62,7 @@ export async function POST(req) {
         });
       }
 
-      // Send OTP email
+      // Send OTP email and surface failures
       try {
         await sendEmail(
           email,
@@ -71,7 +71,10 @@ export async function POST(req) {
         );
       } catch (emailError) {
         console.error("Failed to send email:", emailError);
-        // Continue even if email fails, but log it
+        return Response.json(
+          { error: "Failed to send email" },
+          { status: 502 }
+        );
       }
 
       return Response.json({ 

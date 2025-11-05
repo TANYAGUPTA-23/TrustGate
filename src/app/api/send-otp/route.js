@@ -1,33 +1,53 @@
-// /src/app/api/send-signup-otp/route.js
-import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { sendOtpToEmail } from "@/lib/mailer"; // your email OTP function
+import { sendEmail } from "@/lib/mailer";
 
 export async function POST(req) {
-  const { email } = await req.json();
-
   try {
-    const user = await prisma.user.findUnique({ where: { email } });
+    const { email } = await req.json();
+    if (!email) {
+      return Response.json({ error: "Email is required" }, { status: 400 });
+    }
 
-    const otp = Math.floor(100000 + Math.random() * 900000); // 6-digit OTP
-    // Save OTP temporarily in DB or cache (e.g., Redis)
-    await prisma.otp.upsert({
-      where: { email },
-      update: { code: otp, createdAt: new Date() },
-      create: { email, code: otp },
-    });
+    // Check existing user
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
 
-    // Send email
-    await sendOtpToEmail(email, otp);
+    // Generate OTP and expiry
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
 
-    return NextResponse.json({
-      registered: Boolean(user),
-      message: "OTP sent successfully",
-    });
+    if (user) {
+      // Persist OTP on existing user
+      await prisma.user.update({
+        where: { email },
+        data: { otp, otpExpires, emailVerified: false },
+      });
+    } else {
+      // Store OTP for new (unregistered) emails
+      await prisma.emailVerification.upsert({
+        where: { email },
+        update: { otp, otpExpires, verified: false, createdAt: new Date() },
+        create: { email, otp, otpExpires },
+      });
+    }
+
+    // Send email and surface failures to client
+    try {
+      await sendEmail(
+        email,
+        "Your Verification OTP",
+        `<p>Your OTP is <b>${otp}</b>. It expires in 10 minutes.</p>`
+      );
+    } catch (emailError) {
+      console.error("Failed to send email:", emailError);
+      return Response.json(
+        { error: "Failed to send email" },
+        { status: 502 }
+      );
+    }
+
+    return Response.json({ success: true, message: "OTP sent to email" }, { status: 200 });
   } catch (error) {
-    return NextResponse.json(
-      { error: "Something went wrong" },
-      { status: 500 }
-    );
+    console.error("send-otp error:", error);
+    return Response.json({ error: "Server error" }, { status: 500 });
   }
 }

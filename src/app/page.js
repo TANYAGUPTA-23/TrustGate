@@ -13,6 +13,7 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
 
 
   // Check authentication status
@@ -167,7 +168,27 @@ const handleSubmitDetails = async () => {
 
   // File input refs
   const fileInputRef = useRef(null);
-  const cameraInputRef = useRef(null);
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const streamRef = useRef(null);
+
+  // Ensure video attaches and plays when overlay opens
+  useEffect(() => {
+    if (!cameraOpen) return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    video.srcObject = stream;
+    const tryPlay = () => {
+      video.play().catch(() => {});
+    };
+    video.addEventListener('loadedmetadata', tryPlay, { once: true });
+    // Try immediately as well
+    tryPlay();
+    return () => {
+      video.removeEventListener('loadedmetadata', tryPlay);
+    };
+  }, [cameraOpen]);
 
   // Handle file selection from device
   const handleFileChange = (e) => {
@@ -182,28 +203,57 @@ const handleSubmitDetails = async () => {
     }
   };
 
-  // Handle camera capture
-  const handleTakePhoto = () => {
-    // Create a new input element for camera capture
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.capture = 'user'; // This should trigger the camera on mobile
-    
-    input.onchange = (e) => {
-      if (e.target.files && e.target.files[0]) {
-        const file = e.target.files[0];
-        setForm({ ...form, avatar: file });
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setPreview(reader.result);
-        };
-        reader.readAsDataURL(file);
+  // Open camera using getUserMedia with desktop support
+  const handleTakePhoto = async () => {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        // Fallback to file picker if camera API not available
+        fileInputRef.current?.click();
+        return;
       }
-    };
-    
-    // Trigger the file input
-    input.click();
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+      streamRef.current = stream;
+      setCameraOpen(true);
+    } catch (err) {
+      // If permission denied or error, fallback to file picker
+      fileInputRef.current?.click();
+    }
+  };
+
+  const handleCaptureFromStream = async () => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) return;
+    const width = video.videoWidth || 640;
+    const height = video.videoHeight || 480;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, width, height);
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const file = new File([blob], 'photo.jpg', { type: 'image/jpeg' });
+      setForm({ ...form, avatar: file });
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+      // stop stream and close overlay
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(t => t.stop());
+        streamRef.current = null;
+      }
+      setCameraOpen(false);
+    }, 'image/jpeg', 0.92);
+  };
+
+  const handleCloseCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+    }
+    setCameraOpen(false);
   };
 
   
@@ -367,6 +417,35 @@ const handleSubmitDetails = async () => {
                     </div>
                   )}
                 </div>
+
+              {/* Camera overlay */}
+              {cameraOpen && (
+                <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+                  <div className="w-full max-w-md bg-gray-900 rounded-lg overflow-hidden shadow-xl">
+                    <div className="relative bg-black">
+                      <video ref={videoRef} className="w-full h-auto" playsInline muted autoPlay />
+                    </div>
+                    <div className="p-4 flex gap-3 justify-between">
+                      <button
+                        type="button"
+                        onClick={handleCaptureFromStream}
+                        className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded"
+                      >
+                        Capture
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCloseCamera}
+                        className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                  {/* Offscreen canvas for capture */}
+                  <canvas ref={canvasRef} style={{ display: 'none' }} />
+                </div>
+              )}
 
                 <button
                   onClick={handleSubmitDetails}
