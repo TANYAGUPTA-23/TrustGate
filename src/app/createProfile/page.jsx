@@ -62,16 +62,16 @@ export default function CreateProfilePage() {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-blue-100 via-white to-blue-50 p-6">
-      <div className="w-full max-w-3xl bg-white shadow-2xl rounded-2xl p-8 border border-blue-100 transition-all duration-300 hover:shadow-blue-200">
-        <h1 className="text-3xl font-extrabold text-center mb-8 text-blue-700">
+    <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-black via-gray-900 to-gray-800 p-6">
+      <div className="w-full max-w-3xl bg-gray-800 shadow-2xl rounded-2xl p-8 border border-gray-700 transition-all duration-300 hover:shadow-gray-900">
+        <h1 className="text-3xl font-extrabold text-center mb-8 text-gray-300">
           Create Your Professional Profile
         </h1>
 
         <form onSubmit={onSubmit} className="space-y-8">
           {/* Personal Information */}
           <div>
-            <h2 className="text-xl font-semibold mb-4 text-gray-700 border-b pb-2">
+            <h2 className="text-xl font-semibold mb-4 text-gray-300 border-b border-gray-600 pb-2">
               Personal Information
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -86,7 +86,7 @@ export default function CreateProfilePage() {
 
           {/* Professional Details */}
           <div>
-            <h2 className="text-xl font-semibold mb-4 text-gray-700 border-b pb-2">
+            <h2 className="text-xl font-semibold mb-4 text-gray-300 border-b border-gray-600 pb-2">
               Professional Details
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -100,7 +100,7 @@ export default function CreateProfilePage() {
 
           {/* Additional Information */}
           <div>
-            <h2 className="text-xl font-semibold mb-4 text-gray-700 border-b pb-2">
+            <h2 className="text-xl font-semibold mb-4 text-gray-300 border-b border-gray-600 pb-2">
               Additional Information
             </h2>
             <div className="space-y-4">
@@ -111,7 +111,7 @@ export default function CreateProfilePage() {
           </div>
 
           {err && (
-            <p className="text-red-600 text-sm mt-2 bg-red-50 p-2 rounded-md border border-red-200">
+            <p className="text-red-400 text-sm mt-2 bg-red-900/50 p-2 rounded-md border border-red-700">
               ⚠️ {err}
             </p>
           )}
@@ -120,8 +120,8 @@ export default function CreateProfilePage() {
             type="submit"
             className={`w-full text-lg font-semibold py-3 rounded-lg transition-all ${
               loading
-                ? "bg-blue-400 cursor-not-allowed"
-                : "bg-blue-600 hover:bg-blue-700 text-white shadow-md hover:shadow-lg"
+                ? "bg-gray-500 cursor-not-allowed"
+                : "bg-gray-600 hover:bg-gray-700 text-white shadow-md hover:shadow-lg"
             }`}
             disabled={loading}
           >
@@ -145,14 +145,14 @@ function Input({
 }) {
   return (
     <div className={className}>
-      <label className="block font-medium mb-1 text-gray-700">{label}</label>
+      <label className="block font-medium mb-1 text-gray-300">{label}</label>
       <input
         type={type}
         name={name}
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        className="w-full border rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-400 outline-none transition-all duration-200"
+        className="w-full border border-gray-600 rounded-md px-3 py-2 bg-gray-700 text-white focus:ring-2 focus:ring-gray-500 outline-none transition-all duration-200"
       />
     </div>
   );
@@ -170,14 +170,14 @@ function Textarea({
 }) {
   return (
     <div className={className}>
-      <label className="block font-medium mb-1 text-gray-700">{label}</label>
+      <label className="block font-medium mb-1 text-gray-300">{label}</label>
       <textarea
         name={name}
         rows={rows}
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        className="w-full border rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-400 outline-none transition-all duration-200"
+        className="w-full border border-gray-600 rounded-md px-3 py-2 bg-gray-700 text-white focus:ring-2 focus:ring-gray-500 outline-none transition-all duration-200"
       />
     </div>
   );

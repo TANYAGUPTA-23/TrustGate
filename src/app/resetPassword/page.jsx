@@ -38,23 +38,23 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-blue-100 via-white to-blue-50 relative overflow-hidden">
-      {/* Background decorations */}
-      <div className="absolute -top-20 -left-20 w-72 h-72 bg-blue-200 rounded-full blur-3xl opacity-40 animate-pulse" />
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-blue-300 rounded-full blur-3xl opacity-40 animate-pulse delay-700" />
+    <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-black via-gray-900 to-gray-800 p-6 relative overflow-hidden">
+      {/* Background decorative blobs */}
+      <div className="absolute -top-20 -right-20 w-72 h-72 bg-gray-700 rounded-full mix-blend-multiply blur-3xl opacity-30 animate-pulse"></div>
+      <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-gray-600 rounded-full mix-blend-multiply blur-3xl opacity-30 animate-pulse"></div>
 
       {/* Reset Password Card */}
-      <div className="relative z-10 w-full max-w-md bg-white/90 backdrop-blur-xl border border-gray-100 shadow-2xl rounded-2xl p-10 transition-transform hover:-translate-y-1 hover:shadow-blue-100/60">
-        <h1 className="text-3xl font-bold text-center text-gray-800 mb-4">
-          Reset Password
+      <div className="w-full max-w-md bg-gray-800/90 backdrop-blur-lg border border-gray-700 shadow-2xl rounded-3xl p-10 relative z-10">
+        <h1 className="text-3xl font-extrabold text-center mb-4 text-gray-300 tracking-tight">
+          🔑 Reset Password
         </h1>
-        <p className="text-center text-gray-500 text-sm mb-8">
-          Enter your new password below
+        <p className="text-center text-gray-400 text-sm mb-8">
+          Enter your new password below to secure your account
         </p>
 
         <form onSubmit={onSubmit} className="space-y-5">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-400 mb-1 group-hover:text-gray-300 transition">
               New Password
             </label>
             <input
@@ -62,13 +62,13 @@ export default function ResetPasswordPage() {
               placeholder="Enter new password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all"
+              className="w-full border border-gray-600 rounded-lg px-3 py-2 text-gray-300 bg-gray-700 focus:ring-2 focus:ring-gray-500 focus:border-gray-500 outline-none transition-all shadow-inner hover:shadow-md"
               required
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-400 mb-1 group-hover:text-gray-300 transition">
               Confirm Password
             </label>
             <input
@@ -76,18 +76,18 @@ export default function ResetPasswordPage() {
               placeholder="Re-enter new password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all"
+              className="w-full border border-gray-600 rounded-lg px-3 py-2 text-gray-300 bg-gray-700 focus:ring-2 focus:ring-gray-500 focus:border-gray-500 outline-none transition-all shadow-inner hover:shadow-md"
               required
             />
           </div>
 
           {err && (
-            <p className="text-red-500 text-sm bg-red-50 border border-red-100 p-2 rounded-lg text-center animate-fadeIn">
+            <p className="text-red-400 text-sm mb-4 text-center bg-red-900/50 border border-red-700 py-2 rounded-md">
               {err}
             </p>
           )}
           {msg && (
-            <p className="text-green-600 text-sm bg-green-50 border border-green-100 p-2 rounded-lg text-center animate-fadeIn">
+            <p className="text-green-400 text-sm mb-4 text-center bg-green-900/50 border border-green-700 py-2 rounded-md">
               {msg}
             </p>
           )}
@@ -95,25 +95,24 @@ export default function ResetPasswordPage() {
           <button
             type="submit"
             disabled={loading}
-            className={`w-full py-3 rounded-lg font-semibold text-white text-lg transition-all duration-200 ${
+            className={`w-full py-3 rounded-xl font-semibold text-white text-lg transition-all duration-200 ${
               loading
-                ? "bg-blue-400 cursor-not-allowed"
-                : "bg-blue-600 hover:bg-blue-700 shadow-lg hover:shadow-blue-200/50"
+                ? "bg-gray-600 cursor-not-allowed"
+                : "bg-gray-600 hover:bg-gray-700 shadow-md hover:shadow-lg"
             }`}
           >
             {loading ? "Updating..." : "Update Password"}
           </button>
         </form>
 
-        <p className="text-sm text-center text-gray-600 mt-6">
-          Back to{" "}
-          <a
-            href="/login"
-            className="text-blue-600 hover:text-blue-700 font-semibold hover:underline transition"
+        <div className="mt-6 text-center">
+          <button
+            onClick={() => router.push("/login")}
+            className="px-5 py-2 bg-gray-700 border border-gray-600 text-gray-300 rounded-md shadow-sm hover:bg-gray-800 transition-all"
           >
-            Login
-          </a>
-        </p>
+            Back to Login
+          </button>
+        </div>
       </div>
     </div>
   );

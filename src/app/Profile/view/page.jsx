@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   User,
@@ -11,6 +12,8 @@ import {
   GraduationCap,
   Building,
   FileText,
+  ArrowLeft,
+  Edit,
 } from "lucide-react";
 
 export default function ViewProfilePage() {
@@ -48,117 +51,131 @@ export default function ViewProfilePage() {
 
   if (loading)
     return (
-      <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-indigo-100 via-white to-indigo-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-indigo-500 border-solid"></div>
+      <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-black via-gray-900 to-gray-800">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-gray-500 border-solid"></div>
       </div>
     );
 
+  const fullName = `${profile?.firstName || ""} ${profile?.lastName || ""}`.trim();
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-100 via-white to-indigo-50 py-12 px-4 flex justify-center">
-      <div className="w-full max-w-5xl bg-white/80 backdrop-blur-lg shadow-2xl rounded-3xl p-10 border border-indigo-100 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-b from-black to-gray-900 text-gray-100 relative">
+      {/* Animated Gradient Blobs */}
+      <div className="absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute top-0 left-0 w-[400px] h-[400px] bg-purple-900/30 rounded-full blur-3xl animate-blob"></div>
+        <div className="absolute bottom-0 right-0 w-[350px] h-[350px] bg-blue-900/30 rounded-full blur-3xl animate-blob delay-2000"></div>
+        <div className="absolute top-[50%] left-[60%] w-[250px] h-[250px] bg-cyan-900/30 rounded-full blur-3xl animate-blob delay-4000"></div>
+      </div>
 
-        {/* Decorative gradient blob */}
-        <div className="absolute -top-16 -right-16 w-64 h-64 bg-indigo-300 rounded-full mix-blend-multiply filter blur-3xl opacity-40"></div>
-        <div className="absolute -bottom-16 -left-16 w-64 h-64 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-40"></div>
-
-        {/* Header */}
-        <div className="text-center relative z-10">
-          <div className="w-32 h-32 mx-auto rounded-full bg-gradient-to-tr from-indigo-400 to-indigo-600 flex items-center justify-center text-white text-4xl font-bold shadow-lg mb-4">
-            {profile?.firstName?.[0]?.toUpperCase() || "U"}
+      <div className="container mx-auto px-4 py-8">
+        {/* Profile Header */}
+        <div className="relative bg-black/40 backdrop-blur-xl rounded-2xl p-6 mb-8 border border-gray-700/50 shadow-lg">
+          {/* Buttons in top-right */}
+          <div className="absolute top-4 right-4 flex flex-col sm:flex-row gap-3">
+            <button
+              onClick={() => router.push("/dashboard")}
+              className="px-4 py-2 bg-gray-700/50 border border-gray-600/40 rounded-lg text-gray-200 flex items-center gap-2 hover:bg-gray-600/60 hover:scale-105 transition-all font-medium shadow-md"
+            >
+              <ArrowLeft size={16} /> Dashboard
+            </button>
+            <button
+              onClick={() => router.push("/Profile/update")}
+              className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 rounded-lg text-white flex items-center gap-2 hover:shadow-lg hover:shadow-pink-400/30 hover:scale-105 transition-all font-semibold"
+            >
+              <Edit size={16} /> Update
+            </button>
           </div>
-          <h1 className="text-3xl font-extrabold text-indigo-700">
-            {profile?.firstName} {profile?.lastName}
-          </h1>
-          <p className="text-gray-500 flex justify-center items-center gap-2 mt-1">
-            <Mail size={18} /> {profile?.email}
-          </p>
+
+          <div className="flex flex-col md:flex-row items-center gap-6 mt-8">
+            
+            <div className="text-center md:text-left mt-4 md:mt-0">
+              <h1 className="text-3xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-purple-300 to-pink-300">
+                {fullName || "Unnamed User"}
+              </h1>
+              <p className="text-gray-400 mt-2 flex items-center justify-center md:justify-start gap-2">
+                <Mail size={18} /> {profile?.email}
+              </p>
+            </div>
+          </div>
         </div>
 
         {err && (
-          <p className="text-red-600 text-sm mt-4 mb-4 text-center bg-red-50 py-2 rounded-md">
+          <div className="mb-8 p-4 bg-red-900/30 border border-red-700/50 rounded-lg text-red-200 text-center">
             {err}
-          </p>
+          </div>
         )}
 
         {!profile ? (
-          <div className="text-center py-8">
-            <p className="text-gray-600 mb-6">No profile found yet.</p>
+          <div className="text-center py-20 bg-black/40 backdrop-blur-xl rounded-2xl p-8 border border-gray-700/50">
+            <p className="text-gray-400 text-lg mb-6">You haven't created your profile yet.</p>
             <button
               onClick={() => router.push("/createProfile")}
-              className="px-6 py-3 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition"
+              className="px-8 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-lg shadow-lg hover:shadow-pink-400/30 hover:scale-105 transition-all duration-200"
             >
-              Create Profile
+              Create Your Profile
             </button>
           </div>
         ) : (
-          <>
-            {/* Profile Sections */}
-            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
-              {/* Personal Info Card */}
-              <InfoCard title="Personal Information">
-                <Field label="Date of Birth" value={profile.dob ? new Date(profile.dob).toLocaleDateString() : ""} icon={<FileText />} />
-                <Field label="Address" value={profile.address} icon={<MapPin />} />
-                <Field label="Location" value={profile.location} icon={<MapPin />} />
-              </InfoCard>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-              {/* Professional Info Card */}
-              <InfoCard title="Professional Details">
-                <Field label="Profession" value={profile.profession} icon={<Briefcase />} />
-                <Field label="Company Name" value={profile.companyName} icon={<Building />} />
-                <Field label="Company Details" value={profile.companyDetails} icon={<FileText />} />
-              </InfoCard>
+            <Section title="Personal Information">
+              <Field label="Date of Birth" value={profile.dob ? new Date(profile.dob).toLocaleDateString() : ""} icon={<FileText />} />
+              <Field label="Address" value={profile.address} icon={<MapPin />} />
+              <Field label="Location" value={profile.location} icon={<MapPin />} />
+            </Section>
 
-              {/* Education & Skills */}
-              <InfoCard title="Education & Skills">
-                <Field label="Education" value={profile.education} icon={<GraduationCap />} />
-                <Field label="Skills" value={profile.skills} icon={<FileText />} />
-              </InfoCard>
+            <Section title="Professional Details">
+              <Field label="Profession" value={profile.profession} icon={<Briefcase />} />
+              <Field label="Company Name" value={profile.companyName} icon={<Building />} />
+              <Field label="Company Details" value={profile.companyDetails} icon={<FileText />} />
+            </Section>
 
-              {/* Hobbies & Web */}
-              <InfoCard title="More About You">
-                <Field label="Hobbies" value={profile.hobbies} icon={<Heart />} />
-                <Field label="Website" value={profile.website} icon={<Globe />} />
-                <Field label="Bio" value={profile.bio} icon={<FileText />} />
-              </InfoCard>
-            </div>
-          </>
+            <Section title="Education & Skills">
+              <Field label="Education" value={profile.education} icon={<GraduationCap />} />
+              <Field label="Skills" value={profile.skills} icon={<FileText />} />
+            </Section>
+
+            <Section title="More About You">
+              <Field label="Hobbies" value={profile.hobbies} icon={<Heart />} />
+              <Field label="Website" value={profile.website} icon={<Globe />} />
+              <Field label="Bio" value={profile.bio} icon={<FileText />} />
+            </Section>
+          </div>
         )}
-
-        {/* Buttons */}
-        <div className="mt-12 flex justify-center gap-6">
-          <button
-            onClick={() => router.push("/dashboard")}
-            className="px-6 py-3 bg-gray-100 border border-gray-300 rounded-lg shadow-sm hover:bg-gray-200 transition"
-          >
-            Back to Dashboard
-          </button>
-          <button
-            onClick={() => router.push("/Profile/update")}
-            className="px-6 py-3 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition"
-          >
-            Update Profile
-          </button>
-        </div>
       </div>
+
+      {/* Blob Animation Keyframes */}
+      <style jsx>{`
+        @keyframes blob {
+          0%, 100% { transform: scale(1) translate(0, 0); }
+          33% { transform: scale(1.2) translate(30px, -20px); }
+          66% { transform: scale(0.8) translate(-20px, 30px); }
+        }
+        .animate-blob { animation: blob 8s infinite; }
+      `}</style>
     </div>
   );
 }
 
-function InfoCard({ title, children }) {
+function Section({ title, children }) {
   return (
-    <div className="bg-gradient-to-br from-white to-indigo-50 border border-gray-200 rounded-2xl shadow-sm hover:shadow-md transition-all duration-200 p-5">
-      <h2 className="text-lg font-semibold text-indigo-700 mb-3 border-b pb-1">{title}</h2>
-      <div className="space-y-3">{children}</div>
+    <div className="bg-black/40 backdrop-blur-xl border border-gray-700/50 rounded-2xl p-6 shadow-xl hover:shadow-2xl transition-all duration-300 hover:border-gray-600/70">
+      <h3 className="text-xl font-semibold text-transparent bg-clip-text bg-gradient-to-r from-purple-300 to-pink-300 mb-4 pb-2 border-b border-gray-600/50">
+        {title}
+      </h3>
+      <div className="grid grid-cols-1 gap-4">{children}</div>
     </div>
   );
 }
 
 function Field({ label, value, icon }) {
   return (
-    <div>
-      <div className="flex items-center gap-2 text-gray-500 text-sm mb-1">{icon} {label}</div>
-      <div className="px-4 py-2 rounded-lg bg-gray-50 border border-gray-200 text-gray-800 shadow-inner">
-        {value || "—"}
+    <div className="bg-gray-900/50 border border-gray-700/50 rounded-xl p-4 hover:bg-gray-800/30 transition-colors">
+      <div className="flex items-center gap-2 text-cyan-300 text-sm font-medium mb-1">
+        {React.cloneElement(icon, { size: 16 })} {label}
+      </div>
+      <div className="text-gray-200 mt-1 text-sm">
+        {value || <span className="text-gray-500">Not specified</span>}
       </div>
     </div>
   );

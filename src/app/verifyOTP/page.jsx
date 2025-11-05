@@ -23,8 +23,8 @@ export default function VerifyOtpPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, otp }),
       });
-      const data = await res.json();
 
+      const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Verification failed");
 
       localStorage.setItem("token", data.token);
@@ -38,24 +38,35 @@ export default function VerifyOtpPage() {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-blue-100 via-white to-blue-50">
-      <div className="w-full max-w-md bg-white shadow-xl rounded-2xl p-8 text-center border border-blue-100">
-        <h1 className="text-3xl font-bold mb-4 text-blue-700">Verify OTP</h1>
-        <p className="text-gray-600 mb-6">
-          OTP sent to your registered email
+    <div className="relative flex justify-center items-center min-h-screen bg-black text-gray-200 overflow-hidden">
+      {/* Animated Background */}
+      <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-black to-gray-800"></div>
+      <div className="absolute top-10 left-10 w-40 h-40 bg-purple-700 rounded-full mix-blend-multiply filter blur-2xl opacity-50 animate-pulse"></div>
+      <div className="absolute bottom-10 right-10 w-60 h-60 bg-blue-600 rounded-full mix-blend-multiply filter blur-2xl opacity-50 animate-ping"></div>
+
+      {/* OTP Card */}
+      <div className="relative z-10 w-full max-w-md bg-gray-900/60 border border-gray-700 backdrop-blur-lg shadow-2xl rounded-2xl p-8 text-center">
+        <h1 className="text-3xl font-bold mb-2 bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+          Verify OTP
+        </h1>
+        <p className="text-gray-400 text-sm mb-6">
+          An OTP has been sent to <span className="text-gray-300 font-medium">{email}</span>
         </p>
+
         <form onSubmit={onSubmit} className="space-y-4">
           <input
             type="text"
             placeholder="Enter OTP"
             value={otp}
             onChange={(e) => setOtp(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            className="w-full border border-gray-700 rounded-lg p-3 bg-gray-800/50 text-white 
+              focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
           />
-          {err && <p className="text-red-600 text-sm">{err}</p>}
+          {err && <p className="text-red-400 text-sm">{err}</p>}
           <button
             type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg transition-all"
+            className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 
+            text-white py-2.5 rounded-lg font-semibold transition-all shadow-lg hover:shadow-xl disabled:opacity-50"
             disabled={loading}
           >
             {loading ? "Verifying..." : "Verify OTP"}

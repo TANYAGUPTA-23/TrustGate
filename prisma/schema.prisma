@@ -8,17 +8,20 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  name      String
-  email     String   @unique
-  phone     String
-  password  String
-  verificationToken String?  // Added verification token field
-  emailVerified Boolean  @default(false)
-  otp            String?    // optional
-  otpExpires     DateTime?  // optional expiry time
-  createdAt DateTime @default(now())
-  profile   Profile?
+  id            String    @id @default(uuid())
+  name          String
+  email         String    @unique
+  phone         String?
+  avatar        String?   // URL to the user's avatar image
+  //password     String
+  //verificationToken String?
+  emailVerified Boolean   @default(false)
+  otp           String?   // optional
+  otpExpires    DateTime? // optional expiry time
+  createdAt     DateTime  @default(now())
+  profile       Profile?
+
+  @@map("users")
 }
 
 /// Stores OTPs for verifying an email during signup before creating a User

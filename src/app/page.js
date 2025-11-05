@@ -1,62 +1,385 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { useEffect, useState , useRef} from "react";
 
 export default function HomePage() {
   const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [showSignup, setShowSignup] = useState(false);
+  const [step, setStep] = useState(1);
+  const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [form, setForm] = useState({ name: "", phone: "", avatar: null });
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [preview, setPreview] = useState(null);
+
+
+  // Check authentication status
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (token) {
+      fetch("/api/me", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((res) => {
+          if (res.ok) router.push("/dashboard");
+          else {
+            localStorage.removeItem("token");
+            setLoading(false);
+          }
+        })
+        .catch(() => {
+          localStorage.removeItem("token");
+          setLoading(false);
+        });
+    } else {
+      setLoading(false);
+    }
+  }, [router]);
+
+  // Handle OTP sending
+  const handleSendOtp = async () => {
+    try {
+      setError("");
+      setMessage("");
+      setLoading(true);
+      
+      const res = await fetch("/api/send-signup-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to send OTP");
+      
+      setStep(2);
+      setMessage(`OTP sent to ${email}`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle OTP verification
+  const handleVerifyOtp = async () => {
+    try {
+      setError("");
+      setMessage("");
+      setLoading(true);
+      
+      const res = await fetch("/api/verify-signup-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, otp }),
+      });
+      
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Invalid OTP");
+
+      if (data.isExistingUser) {
+        // Existing user - store token and redirect
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
+        router.push("/dashboard");
+      } else {
+        // New user - show profile form
+        setStep(3);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle profile submission and update
+const handleSubmitDetails = async () => {
+  try {
+    setError("");
+    setMessage("");
+    setLoading(true);
+
+    // 1. First, create the user account
+    const formData = new FormData();
+    formData.append("email", email);
+    formData.append("name", form.name);
+    formData.append("phone", form.phone);
+    if (form.avatar) {
+      formData.append("avatar", form.avatar);
+    }
+
+    // Sign up the user
+    const signupRes = await fetch("/api/signup", {
+      method: "POST",
+      body: formData,
+    });
+
+    const signupData = await signupRes.json();
+    if (!signupRes.ok) throw new Error(signupData.error || "Failed to create account");
+
+    // Store user data and token
+    const token = signupData.token;
+    const user = signupData.user;
+    localStorage.setItem("token", token);
+    localStorage.setItem("user", JSON.stringify(user));
+
+    // 2. Update the user's profile with additional details
+    try {
+      const profileData = {
+        firstName: form.name.split(' ')[0],
+        lastName: form.name.split(' ').slice(1).join(' ') || '',
+        email: email,
+        phone: form.phone,
+        // Add any other profile fields you want to update
+      };
+
+      const profileRes = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(profileData)
+      });
+
+      if (!profileRes.ok) {
+        const errorData = await profileRes.json();
+        console.warn('Profile update warning:', errorData.message || 'Failed to update profile');
+        // Continue even if profile update fails, as the account was created successfully
+      }
+    } catch (profileError) {
+      console.error('Error updating profile:', profileError);
+      // Continue to dashboard even if profile update fails
+    }
+
+    // Redirect to dashboard after successful signup and profile update attempt
+    router.push("/dashboard");
+  } catch (err) {
+    console.error("Signup error:", err);
+    setError(err.message || "Failed to create account. Please try again.");
+  } finally {
+    setLoading(false);
+  }
+};
+
+  // File input refs
+  const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+
+  // Handle file selection from device
+  const handleFileChange = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setForm({ ...form, avatar: file });
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Handle camera capture
+  const handleTakePhoto = () => {
+    // Create a new input element for camera capture
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.capture = 'user'; // This should trigger the camera on mobile
+    
+    input.onchange = (e) => {
+      if (e.target.files && e.target.files[0]) {
+        const file = e.target.files[0];
+        setForm({ ...form, avatar: file });
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setPreview(reader.result);
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+    
+    // Trigger the file input
+    input.click();
+  };
+
+  
+  // Check if device supports camera
+  const isMobile = () => {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+  };
+
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-screen bg-gradient-to-b from-gray-900 to-black">
+        <div className="animate-spin rounded-full h-16 w-16 border-4 border-t-transparent border-gray-400"></div>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-indigo-100 via-blue-50 to-white relative overflow-hidden">
-
-      {/* Background Decorative Elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-32 -left-32 w-96 h-96 bg-blue-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse"></div>
-        <div className="absolute top-40 -right-20 w-80 h-80 bg-indigo-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-700"></div>
-      </div>
-
-      {/* Hero Section */}
-      <main className="relative z-10 flex flex-col items-center justify-center text-center p-6">
-        <div className=" backdrop-blur-xl rounded-2xlp-10">
-          <h1 className="text-5xl md:text-6xl font-extrabold mb-6 text-gray-900">
-            Welcome to{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-500">
-              AuthFlow
-            </span>
-          </h1>
-
-          <p className="text-lg text-gray-700 leading-relaxed max-w-xl mx-auto mb-8">
-            A modern, secure authentication system built with{" "}
-            <span className="font-semibold text-blue-600">Next.js</span>,{" "}
-            <span className="font-semibold text-indigo-600">Prisma</span>, and{" "}
-            <span className="font-semibold text-blue-500">PostgreSQL</span> — complete with
-            email verification, OTP login, and password reset functionality.
-          </p>
-
-          <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <button
-              onClick={() => router.push("/signup")}
-              className="px-8 py-3 text-lg font-semibold rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md hover:shadow-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-300 transform hover:scale-105"
-            >
-              Get Started
-            </button>
-
-            <button
-              onClick={() => router.push("/login")}
-              className="px-8 py-3 text-lg font-semibold rounded-xl border border-gray-300 text-gray-700 bg-white/60 hover:bg-gray-100 shadow-sm transition-all duration-300 transform hover:scale-105"
-            >
-              Already Have an Account
-            </button>
-          </div>
+    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-black to-gray-900 text-gray-100 relative">
+      <main className="text-center space-y-6 z-10">
+        <h1 className="text-6xl font-extrabold">Welcome to TrustGate</h1>
+        <p>Immersive OTP-auth system using Next.js, Prisma, PostgreSQL</p>
+        <div className="flex flex-col gap-4 pt-4">
+          <button
+            onClick={() => setShowSignup(true)}
+            className="px-8 py-3 text-lg font-semibold rounded-full bg-gradient-to-r from-purple-600 to-pink-600"
+          >
+            Start your journey
+          </button>
         </div>
-      </main>
 
-      {/* Footer */}
-      <footer className="absolute bottom-0 w-full text-center py-6 text-gray-500 text-sm">
-        <div className="w-2/3 mx-auto h-[1px] bg-gradient-to-r from-transparent via-gray-300 to-transparent mb-3"></div>
-        © {new Date().getFullYear()}{" "}
-        <span className="font-semibold text-gray-700">AuthFlow</span> — Built with ❤️ using{" "}
-        <span className="text-blue-600">Next.js</span> &{" "}
-        <span className="text-indigo-600">Prisma</span>
-      </footer>
+        {/* Signup Flow UI */}
+        {showSignup && (
+          <div className="mt-6 bg-gray-800 p-6 rounded-lg space-y-4 mx-auto w-full max-w-md">
+            <h3 className="text-xl font-bold">Signup Process</h3>
+
+            {/* Error and success messages */}
+            {error && <p className="text-red-500">{error}</p>}
+            {message && <p className="text-green-500">{message}</p>}
+
+            {step === 1 && (
+              <>
+                <input
+                  type="email"
+                  placeholder="Enter your email"
+                  className="w-full p-3 rounded bg-gray-700"
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={loading}
+                />
+                <button
+                  onClick={handleSendOtp}
+                  disabled={!email || loading}
+                  className="w-full p-2 bg-blue-600 rounded disabled:opacity-50"
+                >
+                  {loading ? "Sending..." : "Send OTP"}
+                </button>
+              </>
+            )}
+
+            {step === 2 && (
+              <>
+                <input
+                  type="text"
+                  placeholder="Enter OTP"
+                  className="w-full p-3 rounded bg-gray-700"
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  maxLength={6}
+                  disabled={loading}
+                />
+                <button
+                  onClick={handleVerifyOtp}
+                  disabled={otp.length !== 6 || loading}
+                  className="w-full p-2 bg-green-600 rounded disabled:opacity-50"
+                >
+                  {loading ? "Verifying..." : "Verify OTP"}
+                </button>
+              </>
+            )}
+
+            {step === 3 && (
+              <>
+                <input
+                  type="text"
+                  placeholder="Full Name"
+                  className="w-full p-3 rounded bg-gray-700"
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  disabled={loading}
+                />
+                <input
+                  type="tel"
+                  placeholder="Contact No"
+                  className="w-full p-3 rounded bg-gray-700"
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  disabled={loading}
+                />
+                {/* <input
+                  type="file"
+                  className="w-full p-3 rounded bg-gray-700"
+                  onChange={handleFileChange}
+                  disabled={loading}
+                  accept="image/*"
+                /> */}
+                <div className="flex flex-col gap-3">
+                  {/* Image Preview or Upload Buttons */}
+                  {preview ? (
+                    <div className="mt-4 flex flex-col items-center">
+                      <img
+                        src={preview}
+                        alt="Preview"
+                        className="w-32 h-32 rounded-full object-cover border-2 border-gray-600"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPreview(null);
+                          setForm({ ...form, avatar: null });
+                        }}
+                        className="mt-2 text-sm text-red-500 hover:text-red-400"
+                      >
+                        Remove photo
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {/* Camera and File Upload Buttons */}
+                      <button
+                        type="button"
+                        onClick={handleTakePhoto}
+                        className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center justify-center gap-2"
+                        disabled={loading}
+                      >
+                        <span>📷</span> Take Photo
+                      </button>
+                      
+                      {/* Hidden file input for regular file selection */}
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        onChange={handleFileChange} 
+                        style={{ display: 'none' }} 
+                        ref={fileInputRef}
+                      />
+
+                      
+                      {/* Or Divider */}
+                      <div className="relative flex items-center">
+                        <div className="flex-grow border-t border-gray-600"></div>
+                        <span className="px-3 text-gray-400 text-sm">or</span>
+                        <div className="flex-grow border-t border-gray-600"></div>
+                      </div>
+                      
+                      {/* Upload from Device */}
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current.click()}
+                        className="w-full px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg flex items-center justify-center gap-2"
+                        disabled={loading}
+                      >
+                        <span>📁</span> Choose from Device
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  onClick={handleSubmitDetails}
+                  disabled={!form.name || loading}
+                  className="w-full p-2 bg-purple-600 rounded disabled:opacity-50"
+                >
+                  {loading ? "Creating Account..." : "Upload & Continue"}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </main>
     </div>
   );
 }

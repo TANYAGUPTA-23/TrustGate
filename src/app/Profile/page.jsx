@@ -71,15 +71,17 @@ const ProfilePage = () => {
         <div className="bg-white rounded-lg shadow p-6">
           <div className="mb-4">
             <h2 className="text-2xl font-semibold">
-              {profile.firstName} {profile.lastName}
-            </h2>
+  {profile.firstName || ""} {profile.lastName || ""} 
+  {!profile.firstName && !profile.lastName && profile.user?.name}
+</h2>
+
             <p className="text-gray-600">{profile.profession}</p>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <h3 className="text-lg font-medium mb-2">Contact Information</h3>
-              <p><span className="font-medium">Email:</span> {profile.email}</p>
+              <h3 className="text-lg font-medium mb-2">Contact Information</h3><p><span className="font-medium">Email:</span> {profile.email || profile.user?.email}</p>
+
               {profile.website && (
                 <p>
                   <span className="font-medium">Website:</span>{' '}

@@ -85,36 +85,37 @@ export default function UpdateProfilePage() {
     }
   };
 
-  if (loading)
-    return (
-      <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-sky-100 via-white to-sky-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-sky-500 border-solid"></div>
-      </div>
-    );
+  if (loading) {
+    return <div>Loading profile...</div>;
+  }
 
   return (
-    <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-sky-100 via-white to-sky-50 p-6 relative overflow-hidden">
-      {/* background decorative blobs */}
-      <div className="absolute -top-20 -right-20 w-72 h-72 bg-sky-300 rounded-full mix-blend-multiply blur-3xl opacity-30 animate-pulse"></div>
-      <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply blur-3xl opacity-30 animate-pulse"></div>
+    <div className="max-w-4xl mx-auto p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-bold">Update Your Profile</h1>
+        <button
+          onClick={() => router.push("/dashboard")}
+          className="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded"
+        >
+          Back to Dashboard
+        </button>
+      </div>
+      
+      {err && (
+        <div className="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded">
+          <p className="font-medium">Error</p>
+          <p>{err}</p>
+        </div>
+      )}
+      {msg && (
+        <div className="bg-green-50 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded">
+          <p className="font-medium">Success</p>
+          <p>{msg}</p>
+        </div>
+      )}
 
-      <div className="w-full max-w-3xl bg-white/70 backdrop-blur-lg border border-sky-100 shadow-2xl rounded-3xl p-10 relative z-10">
-        <h1 className="text-3xl font-extrabold text-center mb-8 text-sky-700 tracking-tight">
-          ✏️ Update Your Profile
-        </h1>
-
-        {err && (
-          <p className="text-red-600 text-sm mb-4 text-center bg-red-50 py-2 rounded-md">
-            {err}
-          </p>
-        )}
-        {msg && (
-          <p className="text-green-600 text-sm mb-4 text-center bg-green-50 py-2 rounded-md">
-            {msg}
-          </p>
-        )}
-
-        <form onSubmit={onSubmit} className="space-y-10">
+      <div className="bg-white rounded-lg shadow p-6">
+        <form onSubmit={onSubmit} className="space-y-8">
           <FormSection title="Personal Information">
             <Grid>
               <Input label="First Name" name="firstName" value={form.firstName} onChange={onChange} />
@@ -144,23 +145,23 @@ export default function UpdateProfilePage() {
             </Grid>
           </FormSection>
 
-          <button
-            type="submit"
-            className="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-3 rounded-xl shadow-md hover:shadow-lg transform transition-all duration-200"
-            disabled={saving}
-          >
-            {saving ? "Saving..." : "Save Changes"}
-          </button>
+          <div className="flex justify-end space-x-4 pt-4 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={() => router.push("/profile")}
+              className="px-4 py-2 text-gray-700 bg-gray-100 rounded hover:bg-gray-200 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
+              disabled={saving}
+            >
+              {saving ? "Saving..." : "Save Changes"}
+            </button>
+          </div>
         </form>
-
-        <div className="mt-8 text-center">
-          <button
-            onClick={() => router.push("/dashboard")}
-            className="px-5 py-2 bg-gray-100 border rounded-md shadow-sm hover:bg-gray-200 transition-all"
-          >
-            Back to Dashboard
-          </button>
-        </div>
       </div>
     </div>
   );
@@ -169,11 +170,11 @@ export default function UpdateProfilePage() {
 /* —————— Subcomponents —————— */
 function FormSection({ title, children }) {
   return (
-    <div className="bg-gradient-to-br from-white to-sky-50 border border-sky-100 shadow-sm hover:shadow-md rounded-2xl p-6 transition-all">
-      <h2 className="text-lg font-semibold mb-4 text-sky-700 border-b pb-2">
-        {title}
-      </h2>
-      {children}
+    <div className="space-y-4">
+      <h3 className="text-lg font-medium text-gray-900 mb-2">{title}</h3>
+      <div className="border-t border-gray-200 pt-4">
+        {children}
+      </div>
     </div>
   );
 }
@@ -182,30 +183,36 @@ function Grid({ children }) {
   return <div className="grid grid-cols-1 md:grid-cols-2 gap-6">{children}</div>;
 }
 
-function Input({ label, full, ...props }) {
+function Input({ label, full, value, ...props }) {
+  const safeValue = value == null ? '' : value;
+  
   return (
-    <div className={`${full ? "md:col-span-2" : ""} group relative`}>
-      <label className="block text-sm font-medium text-gray-500 mb-1 group-hover:text-sky-600 transition">
+    <div className={full ? 'col-span-2' : ''}>
+      <label className="block text-sm font-medium text-gray-700 mb-1">
         {label}
       </label>
       <input
         {...props}
-        className={`w-full border border-gray-200 rounded-lg px-3 py-2 text-gray-700 bg-gray-50 focus:ring-2 focus:ring-sky-400 focus:border-sky-400 outline-none transition-all shadow-inner hover:shadow-md`}
+        value={safeValue}
+        className={`w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
       />
     </div>
   );
 }
 
-function TextArea({ label, full, ...props }) {
+function TextArea({ label, full, value, ...props }) {
+  const safeValue = value == null ? '' : value;
+  
   return (
-    <div className={`${full ? "md:col-span-2" : ""} group relative`}>
-      <label className="block text-sm font-medium text-gray-500 mb-1 group-hover:text-sky-600 transition">
+    <div className={full ? 'col-span-2' : ''}>
+      <label className="block text-sm font-medium text-gray-700 mb-1">
         {label}
       </label>
       <textarea
-        rows={props.rows || 3}
         {...props}
-        className={`w-full border border-gray-200 rounded-lg px-3 py-2 text-gray-700 bg-gray-50 focus:ring-2 focus:ring-sky-400 focus:border-sky-400 outline-none transition-all shadow-inner hover:shadow-md`}
+        value={safeValue}
+        rows="4"
+        className={`w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
       />
     </div>
   );

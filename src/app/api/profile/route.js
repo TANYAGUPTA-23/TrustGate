@@ -1,39 +1,111 @@
 import prisma from "@/lib/prisma";
 import jwt from "jsonwebtoken";
 
+// Common function to verify token and get user ID
+async function verifyToken(req) {
+  const authHeader = req.headers.get("authorization") || "";
+  if (!authHeader.startsWith("Bearer ")) {
+    return { error: "Invalid authorization header", status: 401 };
+  }
+
+  const token = authHeader.split(" ")[1];
+  if (!token) {
+    return { error: "No token provided", status: 401 };
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const userId = decoded.userId || decoded.sub || decoded.id;
+    if (!userId) {
+      return { error: "Invalid token: missing user ID", status: 401 };
+    }
+    return { userId };
+  } catch (error) {
+    return { error: "Invalid or expired token", status: 401 };
+  }
+}
+
 export async function GET(req) {
   try {
-    const auth = req.headers.get("authorization") || "";
-    const token = auth.startsWith("Bearer ") ? auth.split(" ")[1] : null;
-    if (!token) return Response.json({ error: "Unauthorized" }, { status: 401 });
+    const authHeader = req.headers.get("authorization") || "";
+    if (!authHeader.startsWith("Bearer ")) {
+      return Response.json({ error: "Invalid authorization header" }, { status: 401 });
+    }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const token = authHeader.split(" ")[1];
+    if (!token) {
+      return Response.json({ error: "No token provided" }, { status: 401 });
+    }
 
-    const profile = await prisma.profile.findUnique({ where: { userId: decoded.id } });
-    if (!profile) return Response.json({ error: "Profile not found" }, { status: 404 });
-
-    return Response.json(profile, { status: 200 });
-  } catch (err) {
-    if (err.name === "JsonWebTokenError" || err.name === "TokenExpiredError") {
+    let decoded;
+    try {
+      decoded = jwt.verify(token, process.env.JWT_SECRET);
+    } catch (error) {
       return Response.json({ error: "Invalid or expired token" }, { status: 401 });
     }
-    console.error("GET /api/profile error:", err);
-    return Response.json({ error: "Server error" }, { status: 500 });
+
+    const userId = decoded.userId || decoded.sub || decoded.id;
+    if (!userId) {
+      return Response.json({ error: "Invalid token: missing user ID" }, { status: 401 });
+    }
+
+    // Find existing profile and include user data
+    let profile = await prisma.profile.findUnique({
+      where: { userId },
+      include: {
+        user: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    // Create a profile if one doesn't exist
+    if (!profile) {
+      profile = await prisma.profile.create({
+        data: {
+          userId,
+          email: null,
+        },
+        include: {
+          user: {
+            select: {
+              name: true,
+              email: true,
+            },
+          },
+        },
+      });
+    }
+
+    return Response.json(profile, { status: 200 });
+  } catch (error) {
+    console.error("/api/profile GET error:", error);
+    return Response.json(
+      {
+        error: "Internal server error",
+        ...(process.env.NODE_ENV === "development" && { details: error.message }),
+      },
+      { status: 500 }
+    );
   }
 }
 
 export async function PUT(req) {
   try {
-    const auth = req.headers.get("authorization") || "";
-    const token = auth.startsWith("Bearer ") ? auth.split(" ")[1] : null;
-    if (!token) return Response.json({ error: "Unauthorized" }, { status: 401 });
+    // Verify token and get user ID
+    const { userId, error, status } = await verifyToken(req);
+    if (error) {
+      return Response.json({ error }, { status });
+    }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
+    // Parse request body
     let body;
     try {
       body = await req.json();
-    } catch {
+    } catch (error) {
       return Response.json({ error: "Invalid JSON" }, { status: 400 });
     }
 
@@ -52,10 +124,11 @@ export async function PUT(req) {
       hobbies,
       website,
       bio,
-    } = body || {};
+    } = body;
 
+    // Update or create profile
     const profile = await prisma.profile.upsert({
-      where: { userId: decoded.id },
+      where: { userId },
       update: {
         firstName,
         lastName,
@@ -73,7 +146,7 @@ export async function PUT(req) {
         bio,
       },
       create: {
-        userId: decoded.id,
+        userId,
         firstName,
         lastName,
         email,
@@ -89,14 +162,25 @@ export async function PUT(req) {
         website,
         bio,
       },
+      include: {
+        user: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+      },
     });
 
-    return Response.json({ message: "Profile updated", profile }, { status: 200 });
-  } catch (err) {
-    if (err.name === "JsonWebTokenError" || err.name === "TokenExpiredError") {
-      return Response.json({ error: "Invalid or expired token" }, { status: 401 });
-    }
-    console.error("PUT /api/profile error:", err);
-    return Response.json({ error: "Server error" }, { status: 500 });
+    return Response.json(profile, { status: 200 });
+  } catch (error) {
+    console.error("/api/profile PUT error:", error);
+    return Response.json(
+      {
+        error: "Internal server error",
+        ...(process.env.NODE_ENV === "development" && { details: error.message }),
+      },
+      { status: 500 }
+    );
   }
 }
